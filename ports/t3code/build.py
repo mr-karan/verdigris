@@ -65,7 +65,7 @@ LIGHT = {
     "codeBackground": "#eaebe5",
     "searchMatchForeground": "#2a1c0e",
     "searchMatchActiveBackground": "#cf9160", "searchMatchActiveForeground": "#1d1206",
-    "sidebarForeground": "#2a322f", "sidebarMutedForeground": "#4e5955",
+    "sidebarForeground": "#2a322f", "sidebarMutedForeground": "#4a5551",
     "sidebarControlSurface": "#e3e5de", "sidebarRowHover": "#e3e5de",
     "sidebarRowActive": "#d3e2dc", "sidebarRowSelected": "#c6dbd3", "sidebarBorder": "line",
     "terminalBackground": "#eff0ea", "terminalScrollbar": "line_strong",
@@ -79,14 +79,14 @@ DARK = {
     "accentForeground": "#0b1b17",
     "secondaryForeground": "fg", "mutedForeground": "#8a9692",
     "placeholder": "#727e7a", "secondaryLabel": "#9ea9a5", "iconMuted": "fg_subtle",
-    "errorForeground": "cuprite", "warningForeground": "copper", "updateForeground": "azurite",
+    "errorForeground": "cuprite_bright", "warningForeground": "copper", "updateForeground": "azurite",
     "accentSurfaceForeground": "#a5d8cb",
     "messageSurface": "#1f2625",
     "messageActionForeground": "#0b1b17",
     "codeBackground": "#101514",
     "searchMatchForeground": "#f6e7d6",
     "searchMatchActiveBackground": "copper", "searchMatchActiveForeground": "#221306",
-    "sidebarForeground": "#c0c9c5", "sidebarMutedForeground": "#95a19d",
+    "sidebarForeground": "#c0c9c5", "sidebarMutedForeground": "#a4b0ac",
     "sidebarControlSurface": "#181e1d", "sidebarRowHover": "#181e1d",
     "sidebarRowActive": "#1a2925", "sidebarRowSelected": "#223832", "sidebarBorder": "#1c2221",
     "terminalBackground": "#101514", "terminalScrollbar": "#2b3432",
@@ -243,7 +243,8 @@ CSS = """
   font-weight: 500;
 }
 /* Sidebar status highlights: layered background-image rail + wash leaves T3's hover,
-   active, selected fills and focus rings intact underneath.
+   active, selected fills and focus rings intact underneath (the full-height rail replaces
+   the open-thread patina tick on status rows while keeping the active fill and weight).
    Not on T3's stable list: the row is [data-sidebar-row] and its aria-label is English "title, Status, project". */
 [data-thread-item] [data-sidebar-row]:is(
   [aria-label*=", Input, "], [aria-label$=", Input"],
@@ -434,7 +435,7 @@ def contrast_failures(light: dict, dark: dict, palette=None) -> list:
     if palette is not None:
         for mode, colors, flavour in (("light", light, palette.light), ("dark", dark, palette.dark)):
             alpha = STATUS_WASH_PCT[mode] / 100
-            for surface in ("sidebar", "sidebarRowHover", "sidebarRowActive"):
+            for surface in ("sidebar", "sidebarRowHover", "sidebarRowActive", "sidebarRowSelected"):
                 for mineral, status_role in STATUS_MINERALS:
                     washed = composite(flavour[mineral], colors[surface], alpha)
                     fg_roles = ["sidebarForeground", "sidebarMutedForeground"]
