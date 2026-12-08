@@ -4,6 +4,11 @@
 (Slate), so it follows the app's appearance setting. It also sets Inter for
 prose and Commit Mono for code, when those fonts are installed.
 
+Sidebar rows use a tinted background and a colour rail for thread status.
+Bornite marks input requests, copper marks approval requests, woke and limited
+threads, azurite marks working, goal and setup, cuprite marks failures, and
+malachite marks done and unread threads.
+
 ## Install
 
 ```sh

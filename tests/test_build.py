@@ -1,6 +1,7 @@
 """Run from the repository root: python3 -m unittest discover -s tests"""
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -100,6 +101,101 @@ class Ports(unittest.TestCase):
         self.assertEqual(set(theme["colors"]), set(theme["variants"]["dark"]))
         self.assertLessEqual(len(theme["css"]), 20_000)
         self.assertLessEqual((ROOT / "ports" / "t3code" / "verdigris.json").stat().st_size, 32 * 1024)
+
+
+class T3Code(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.theme = json.loads((ROOT / "ports" / "t3code" / "verdigris.json").read_text())
+        cls.modes = {"light": cls.theme["colors"], "dark": cls.theme["variants"]["dark"]}
+
+    def test_semantic_foregrounds_are_readable_where_t3_renders_them(self):
+        for mode, colors in self.modes.items():
+            for kind in ("error", "warning", "update"):
+                foreground = kind + "Foreground"
+                for background in ("canvas", "sidebar", "sidebarRowSelected", kind + "Surface"):
+                    with self.subTest(mode=mode, foreground=foreground, background=background):
+                        self.assertGreaterEqual(pal.contrast(colors[foreground], colors[background]), 4.5)
+
+    def test_primary_action_and_its_label_are_readable(self):
+        for mode, colors in self.modes.items():
+            for foreground, background in (
+                ("messageAction", "canvas"),
+                ("messageActionForeground", "messageAction"),
+                ("messageActionForeground", "messageActionHover"),
+            ):
+                with self.subTest(mode=mode, foreground=foreground, background=background):
+                    self.assertGreaterEqual(pal.contrast(colors[foreground], colors[background]), 4.5)
+
+    def test_sidebar_text_is_readable_on_open_and_selected_rows(self):
+        for mode, colors in self.modes.items():
+            for foreground in ("sidebarForeground", "sidebarMutedForeground"):
+                for background in ("sidebarRowActive", "sidebarRowSelected"):
+                    with self.subTest(mode=mode, foreground=foreground, background=background):
+                        self.assertGreaterEqual(pal.contrast(colors[foreground], colors[background]), 4.5)
+
+    def test_sidebar_row_states_are_distinct(self):
+        for mode, colors in self.modes.items():
+            with self.subTest(mode=mode):
+                self.assertGreater(pal.contrast(colors["sidebarRowActive"], colors["sidebar"]), 1.1)
+                self.assertNotEqual(colors["sidebarRowActive"], colors["sidebarRowHover"])
+                self.assertNotEqual(colors["sidebarRowSelected"], colors["sidebarRowActive"])
+
+    def test_sidebar_status_highlights_preserve_row_fills_and_focus_rings(self):
+        rules = re.findall(r"([^{}]+)\{([^{}]+)\}", self.theme["css"])
+        status_rules = [
+            (selector, body) for selector, body in rules
+            if "[data-thread-item] [data-sidebar-row]" in selector
+        ]
+        self.assertTrue(status_rules)
+        for selector, body in status_rules:
+            self.assertNotIn("background-color", body, f"status rule overrides T3 fill: {selector}")
+            self.assertNotIn("box-shadow", body, f"status rule overrides T3 focus ring: {selector}")
+        for statuses, color in (
+            (("Input", "Request"), "bornite"),
+            (("Approval", "Woke", "Limited"), "copper"),
+            (("Working", "Goal", "Setting up"), "azurite"),
+            (("Failed",), "cuprite"),
+            (("Done",), "malachite"),
+        ):
+            for status in statuses:
+                for attribute in (f'[aria-label*=", {status}, "]', f'[aria-label$=", {status}"]'):
+                    with self.subTest(status=status, attribute=attribute):
+                        matching = [body for selector, body in status_rules if attribute in selector]
+                        self.assertTrue(matching, f"no sidebar status selector for {attribute}")
+                        self.assertTrue(
+                            any(f"--vg-status: var(--vg-{color})" in body for body in matching),
+                            f"missing --vg-status for {status}",
+                        )
+                        self.assertTrue(
+                            any(
+                                "background-image:" in body and "var(--vg-status-wash)" in body
+                                for body in matching
+                            ),
+                            f"missing layered background-image wash and rail for {status}",
+                        )
+
+    def test_status_washes_meet_contrast_over_sidebar_surfaces(self):
+        from ports.t3code import build as t3build
+
+        palette = pal.load()
+        self.assertEqual(t3build.contrast_failures(self.modes["light"], self.modes["dark"], palette), [])
+
+    def test_status_colors_follow_both_palette_flavours(self):
+        css = self.theme["css"]
+        palette = pal.load()
+        for selector, flavour in ((":root:not(.dark)", palette.light), (".dark", palette.dark)):
+            body = re.search(re.escape(selector) + r"\s*\{([^{}]+)\}", css).group(1)
+            self.assertIn("--vg-status-wash:", body)
+            for color in ("cuprite", "azurite", "malachite", "bornite"):
+                with self.subTest(selector=selector, color=color):
+                    self.assertIn(f"--vg-{color}: {flavour[color]}", body)
+
+    def test_css_preserves_button_shapes(self):
+        css = self.theme["css"]
+        button = re.search(r'\[data-slot="button"\]\s*\{([^{}]+)\}', css).group(1)
+        self.assertNotIn("border-radius", button)
+        self.assertIn("transition:", button)
 
 
 if __name__ == "__main__":
