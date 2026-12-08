@@ -1,6 +1,7 @@
 """Run from the repository root: python3 -m unittest discover -s tests"""
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -100,6 +101,90 @@ class Ports(unittest.TestCase):
         self.assertEqual(set(theme["colors"]), set(theme["variants"]["dark"]))
         self.assertLessEqual(len(theme["css"]), 20_000)
         self.assertLessEqual((ROOT / "ports" / "t3code" / "verdigris.json").stat().st_size, 32 * 1024)
+
+
+class T3Code(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.theme = json.loads((ROOT / "ports" / "t3code" / "verdigris.json").read_text())
+        cls.modes = {"light": cls.theme["colors"], "dark": cls.theme["variants"]["dark"]}
+
+    def test_semantic_foregrounds_are_readable_where_t3_renders_them(self):
+        for mode, colors in self.modes.items():
+            for kind in ("error", "warning", "update"):
+                foreground = kind + "Foreground"
+                for background in ("canvas", "sidebar", kind + "Surface"):
+                    with self.subTest(mode=mode, foreground=foreground, background=background):
+                        self.assertGreaterEqual(pal.contrast(colors[foreground], colors[background]), 4.5)
+
+    def test_primary_action_and_its_label_are_readable(self):
+        for mode, colors in self.modes.items():
+            for foreground, background in (
+                ("messageAction", "canvas"),
+                ("messageActionForeground", "messageAction"),
+                ("messageActionForeground", "messageActionHover"),
+            ):
+                with self.subTest(mode=mode, foreground=foreground, background=background):
+                    self.assertGreaterEqual(pal.contrast(colors[foreground], colors[background]), 4.5)
+
+    def test_sidebar_text_is_readable_on_open_and_selected_rows(self):
+        for mode, colors in self.modes.items():
+            for foreground in ("sidebarForeground", "sidebarMutedForeground"):
+                for background in ("sidebarRowActive", "sidebarRowSelected"):
+                    with self.subTest(mode=mode, foreground=foreground, background=background):
+                        self.assertGreaterEqual(pal.contrast(colors[foreground], colors[background]), 4.5)
+
+    def test_open_thread_uses_the_calm_tint_and_selection_is_deeper(self):
+        for mode, active, selected in (
+            ("light", "#d9e6e1", "#cde0d9"),
+            ("dark", "#1a2925", "#223832"),
+        ):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.modes[mode]["sidebarRowActive"], active)
+                self.assertEqual(self.modes[mode]["sidebarRowSelected"], selected)
+
+    def test_sidebar_status_highlights_cover_both_aria_label_formats(self):
+        rules = re.findall(r"([^{}]+)\{([^{}]+)\}", self.theme["css"])
+        for statuses, color, strength in (
+            (("Input", "Request"), "bornite", 15),
+            (("Approval", "Woke", "Limited"), "copper", 15),
+            (("Working", "Goal", "Setting up"), "azurite", 12),
+            (("Failed",), "cuprite", 15),
+            (("Done",), "malachite", 11),
+        ):
+            for status in statuses:
+                for attribute in (f'[aria-label*=", {status}, "]', f'[aria-label$=", {status}"]'):
+                    with self.subTest(status=status, attribute=attribute):
+                        matching = [body for selector, body in rules
+                                    if "[data-thread-item] [data-sidebar-row]" in selector and attribute in selector]
+                        self.assertTrue(matching, f"no sidebar status selector for {attribute}")
+                        self.assertTrue(any(
+                            f"color-mix(in oklab, var(--vg-{color}) {strength}%, transparent)" in body
+                            and f"box-shadow: inset 2.5px 0 0 var(--vg-{color})" in body
+                            for body in matching
+                        ), f"missing {color} wash and rail for {status}")
+                        self.assertTrue(any(
+                            attribute in selector and '[aria-current="page"]' in selector
+                            and "background-image: none" in body
+                            for selector, body in rules
+                        ), f"open {status} row retains the patina tick")
+
+    def test_status_colors_follow_both_palette_flavours(self):
+        css = self.theme["css"]
+        palette = pal.load()
+        for selector, flavour in ((":root:not(.dark)", palette.light), (".dark", palette.dark)):
+            body = re.search(re.escape(selector) + r"\s*\{([^{}]+)\}", css).group(1)
+            for color in ("cuprite", "azurite", "malachite", "bornite"):
+                with self.subTest(selector=selector, color=color):
+                    self.assertIn(f"--vg-{color}: {flavour[color]}", body)
+
+    def test_css_preserves_button_shapes_and_codeblock_overflow(self):
+        css = self.theme["css"]
+        button = re.search(r'\[data-slot="button"\]\s*\{([^{}]+)\}', css).group(1)
+        codeblock = re.search(r"\.chat-markdown-codeblock\s*\{([^{}]+)\}", css).group(1)
+        self.assertNotIn("border-radius", button)
+        self.assertIn("transition:", button)
+        self.assertNotIn("overflow: hidden", codeblock)
 
 
 if __name__ == "__main__":
