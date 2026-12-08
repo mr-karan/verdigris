@@ -35,11 +35,12 @@ SHARED = {
     "text": "fg_strong", "textMuted": "fg_muted",
     "border": "line", "input": "line_strong", "focus": "patina", "accent": "patina",
     "secondary": "fill", "muted": "fill_soft",
-    "error": "cuprite", "errorSurface": "cuprite_wash",
-    "warning": "copper", "warningSurface": "copper_wash",
-    "update": "azurite", "updateSurface": "azurite_wash",
+    "error": "cuprite", "errorForeground": "cuprite", "errorSurface": "cuprite_wash",
+    "warning": "copper", "warningForeground": "copper", "warningSurface": "copper_wash",
+    "update": "azurite", "updateForeground": "azurite", "updateSurface": "azurite_wash",
     "accentSurface": "patina_wash",
     "messageForeground": "fg_strong", "codeForeground": "fg",
+    "messageAction": "patina", "messageActionHover": "patina_bright",
     "searchMatchBackground": "search",
     "sidebar": "bg_dim",
     "terminalForeground": "fg", "terminalCursor": "patina",
@@ -57,16 +58,15 @@ LIGHT = {
     "accentForeground": "#f6fbf9",
     "secondaryForeground": "#2a322f", "mutedForeground": "fg_muted",
     "placeholder": "#77817d", "secondaryLabel": "#4e5955", "iconMuted": "#77817d",
-    "errorForeground": "#fffaf8", "warningForeground": "#fffaf5", "updateForeground": "#f8fbfe",
     "accentSurfaceForeground": "#1f564d",
     "messageSurface": "#e8eae3",
-    "messageAction": "#dfe1d9", "messageActionForeground": "#2a322f", "messageActionHover": "#d5d8cf",
+    "messageActionForeground": "#f6fbf9",
     "codeBackground": "#eaebe5",
     "searchMatchForeground": "#2a1c0e",
     "searchMatchActiveBackground": "#cf9160", "searchMatchActiveForeground": "#1d1206",
     "sidebarForeground": "#2a322f", "sidebarMutedForeground": "#586360",
     "sidebarControlSurface": "#e3e5de", "sidebarRowHover": "#e3e5de",
-    "sidebarRowActive": "#dcdfd7", "sidebarRowSelected": "#d9e6e1", "sidebarBorder": "line",
+    "sidebarRowActive": "#d9e6e1", "sidebarRowSelected": "selection", "sidebarBorder": "line",
     "terminalBackground": "#eff0ea", "terminalScrollbar": "line_strong",
 }
 
@@ -78,16 +78,15 @@ DARK = {
     "accentForeground": "#0b1b17",
     "secondaryForeground": "fg", "mutedForeground": "#8a9692",
     "placeholder": "#727e7a", "secondaryLabel": "#9ea9a5", "iconMuted": "fg_subtle",
-    "errorForeground": "#230c0a", "warningForeground": "#221306", "updateForeground": "#0a1522",
     "accentSurfaceForeground": "#a5d8cb",
     "messageSurface": "#1f2625",
-    "messageAction": "#262e2c", "messageActionForeground": "#c9d1cd", "messageActionHover": "#2e3735",
+    "messageActionForeground": "#0b1b17",
     "codeBackground": "#101514",
     "searchMatchForeground": "#f6e7d6",
     "searchMatchActiveBackground": "copper", "searchMatchActiveForeground": "#221306",
-    "sidebarForeground": "#c0c9c5", "sidebarMutedForeground": "#87938f",
+    "sidebarForeground": "#c0c9c5", "sidebarMutedForeground": "#929e9a",
     "sidebarControlSurface": "#181e1d", "sidebarRowHover": "#181e1d",
-    "sidebarRowActive": "#1d2423", "sidebarRowSelected": "#1a2925", "sidebarBorder": "#1c2221",
+    "sidebarRowActive": "#1a2925", "sidebarRowSelected": "#223832", "sidebarBorder": "#1c2221",
     "terminalBackground": "#101514", "terminalScrollbar": "#2b3432",
 }
 
@@ -103,6 +102,8 @@ CSS = """
 }
 :root:not(.dark) {
   --vg-accent: @light.patina@; --vg-copper: @light.copper@; --vg-line: @light.line@; --vg-line-soft: @light.fill@;
+  --vg-cuprite: @light.cuprite@; --vg-azurite: @light.azurite@;
+  --vg-malachite: @light.malachite@; --vg-bornite: @light.bornite@;
   --vg-ink: @light.fg_strong@; --vg-quiet: @light.fg_muted@; --vg-chip: @light.fill@;
   --vg-wash: rgba(@light.patina.rgb@, 0.045);
   --vg-shadow: 0 1px 2px rgba(30, 40, 36, 0.05), 0 10px 28px -6px rgba(30, 40, 36, 0.10);
@@ -110,6 +111,8 @@ CSS = """
 }
 .dark {
   --vg-accent: @dark.patina@; --vg-copper: @dark.copper@; --vg-line: @dark.line@; --vg-line-soft: #212827;
+  --vg-cuprite: @dark.cuprite@; --vg-azurite: @dark.azurite@;
+  --vg-malachite: @dark.malachite@; --vg-bornite: @dark.bornite@;
   --vg-ink: @dark.fg_strong@; --vg-quiet: @dark.fg_muted@; --vg-chip: #232b29;
   --vg-wash: rgba(@dark.patina.rgb@, 0.035);
   --vg-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px -8px rgba(0, 0, 0, 0.45);
@@ -172,7 +175,6 @@ CSS = """
 .chat-markdown-codeblock {
   border: 1px solid var(--vg-line) !important;
   border-radius: 10px !important;
-  overflow: hidden;
 }
 
 /* Messages */
@@ -226,6 +228,76 @@ CSS = """
   background-position: left center;
   font-weight: 500;
 }
+[data-thread-item] [data-sidebar-row]:is(
+  [aria-label*=", Input, "], [aria-label$=", Input"],
+  [aria-label*=", Request, "], [aria-label$=", Request"]
+) {
+  background-color: color-mix(in oklab, var(--vg-bornite) 15%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--vg-bornite);
+}
+
+[data-thread-item] [data-sidebar-row]:is(
+  [aria-label*=", Approval, "], [aria-label$=", Approval"],
+  [aria-label*=", Woke, "], [aria-label$=", Woke"],
+  [aria-label*=", Limited, "], [aria-label$=", Limited"]
+) {
+  background-color: color-mix(in oklab, var(--vg-copper) 15%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--vg-copper);
+}
+
+[data-thread-item] [data-sidebar-row]:is(
+  [aria-label*=", Working, "], [aria-label$=", Working"],
+  [aria-label*=", Goal, "], [aria-label$=", Goal"],
+  [aria-label*=", Setting up, "], [aria-label$=", Setting up"]
+) {
+  background-color: color-mix(in oklab, var(--vg-azurite) 12%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--vg-azurite);
+}
+
+[data-thread-item] [data-sidebar-row]:is(
+  [aria-label*=", Failed, "], [aria-label$=", Failed"]
+) {
+  background-color: color-mix(in oklab, var(--vg-cuprite) 15%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--vg-cuprite);
+}
+
+[data-thread-item] [data-sidebar-row]:is(
+  [aria-label*=", Done, "], [aria-label$=", Done"]
+) {
+  background-color: color-mix(in oklab, var(--vg-malachite) 11%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--vg-malachite);
+}
+
+[data-thread-item] [data-sidebar-row][aria-current="page"]:is(
+  [aria-label*=", Input, "], [aria-label$=", Input"],
+  [aria-label*=", Request, "], [aria-label$=", Request"],
+  [aria-label*=", Approval, "], [aria-label$=", Approval"],
+  [aria-label*=", Woke, "], [aria-label$=", Woke"],
+  [aria-label*=", Limited, "], [aria-label$=", Limited"],
+  [aria-label*=", Working, "], [aria-label$=", Working"],
+  [aria-label*=", Goal, "], [aria-label$=", Goal"],
+  [aria-label*=", Setting up, "], [aria-label$=", Setting up"],
+  [aria-label*=", Failed, "], [aria-label$=", Failed"],
+  [aria-label*=", Done, "], [aria-label$=", Done"]
+) {
+  background-image: none;
+  filter: brightness(0.98);
+}
+
+.dark [data-thread-item] [data-sidebar-row][aria-current="page"]:is(
+  [aria-label*=", Input, "], [aria-label$=", Input"],
+  [aria-label*=", Request, "], [aria-label$=", Request"],
+  [aria-label*=", Approval, "], [aria-label$=", Approval"],
+  [aria-label*=", Woke, "], [aria-label$=", Woke"],
+  [aria-label*=", Limited, "], [aria-label$=", Limited"],
+  [aria-label*=", Working, "], [aria-label$=", Working"],
+  [aria-label*=", Goal, "], [aria-label$=", Goal"],
+  [aria-label*=", Setting up, "], [aria-label$=", Setting up"],
+  [aria-label*=", Failed, "], [aria-label$=", Failed"],
+  [aria-label*=", Done, "], [aria-label$=", Done"]
+) {
+  filter: brightness(1.06);
+}
 [data-slot="project-monogram"] svg { border-radius: 6px; }
 
 /* Cards and floating surfaces: hairline plus one soft shadow. */
@@ -243,7 +315,7 @@ CSS = """
 [data-thread-terminal-drawer] { border-top: 1px solid var(--vg-line) !important; }
 
 /* Controls */
-[data-slot="button"] { border-radius: 8px; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+[data-slot="button"] { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
 [data-slot="input"], [data-slot="select-trigger"] { border-radius: 8px; }
 [data-slot="input"]:focus-visible, [data-slot="select-trigger"]:focus-visible {
   border-color: color-mix(in srgb, var(--vg-accent) 55%, var(--vg-line)) !important;
@@ -292,6 +364,7 @@ PAIRS = [
     ("toolbarControlForeground", "toolbarControl", BODY, "toolbar control"),
     ("toolbarControlForeground", "toolbarControlHover", BODY, "toolbar control hover"),
     ("messageForeground", "messageSurface", BODY, "user message"),
+    ("messageAction", "canvas", BODY, "primary as text"),
     ("messageActionForeground", "messageAction", BODY, "message action"),
     ("messageActionForeground", "messageActionHover", BODY, "message action hover"),
     ("codeForeground", "codeBackground", BODY, "code block"),
@@ -299,21 +372,29 @@ PAIRS = [
     ("terminalForeground", "terminalSelection", BODY, "terminal selection"),
     ("sidebarForeground", "sidebar", BODY, "sidebar"),
     ("sidebarForeground", "sidebarRowHover", BODY, "sidebar row hover"),
-    ("sidebarForeground", "sidebarRowSelected", BODY, "sidebar open thread"),
+    ("sidebarForeground", "sidebarRowActive", BODY, "sidebar open thread"),
+    ("sidebarForeground", "sidebarRowSelected", BODY, "sidebar selected row"),
     ("sidebarMutedForeground", "sidebar", BODY, "sidebar muted"),
-    ("sidebarMutedForeground", "sidebarRowSelected", BODY, "sidebar muted, open thread"),
+    ("sidebarMutedForeground", "sidebarRowActive", BODY, "sidebar muted, open thread"),
+    ("sidebarMutedForeground", "sidebarRowSelected", BODY, "sidebar muted, selected row"),
     ("accent", "canvas", BODY, "accent as link text"),
     ("accentForeground", "accent", BODY, "accent button"),
     ("accentSurfaceForeground", "accentSurface", BODY, "accent surface"),
     ("error", "canvas", BODY, "error text"),
     ("error", "errorSurface", BODY, "error on its surface"),
-    ("errorForeground", "error", BODY, "error button"),
+    ("errorForeground", "canvas", BODY, "error foreground on canvas"),
+    ("errorForeground", "sidebar", BODY, "error foreground on sidebar"),
+    ("errorForeground", "errorSurface", BODY, "error foreground on errorSurface"),
     ("warning", "canvas", BODY, "warning text"),
     ("warning", "warningSurface", BODY, "warning on its surface"),
-    ("warningForeground", "warning", BODY, "warning button"),
+    ("warningForeground", "canvas", BODY, "warning foreground on canvas"),
+    ("warningForeground", "sidebar", BODY, "warning foreground on sidebar"),
+    ("warningForeground", "warningSurface", BODY, "warning foreground on warningSurface"),
     ("update", "canvas", BODY, "update text"),
     ("update", "updateSurface", BODY, "update on its surface"),
-    ("updateForeground", "update", BODY, "update button"),
+    ("updateForeground", "canvas", BODY, "update foreground on canvas"),
+    ("updateForeground", "sidebar", BODY, "update foreground on sidebar"),
+    ("updateForeground", "updateSurface", BODY, "update foreground on updateSurface"),
     ("searchMatchForeground", "searchMatchBackground", BODY, "search match"),
     ("searchMatchActiveForeground", "searchMatchActiveBackground", BODY, "search match, active"),
     ("placeholder", "canvas", UI, "placeholder (ui)"),

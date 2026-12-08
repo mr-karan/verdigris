@@ -394,7 +394,15 @@ def check_t3code(p: pal.Palette, scratch: Path) -> str:
     expect(theme["colors"]["accent"] == p.light["patina"], "light accent is not the palette's patina")
     expect(theme["variants"]["dark"]["accent"] == p.dark["patina"], "dark accent is not the palette's patina")
     expect(len(theme["colors"]) == 61 and len(theme["variants"]["dark"]) == 61, "not 61 roles per mode")
-    return "structure only: T3's limits are asserted by ports/t3code/build.py (not loaded in T3 Code)"
+    if not shutil.which("t3"):
+        return "structure only: T3's limits are asserted by ports/t3code/build.py (not loaded in T3 Code)"
+    base = str(scratch / "t3")
+    published = run(["t3", "theme", "set", "--base-dir", base, str(PORTS / "t3code" / "verdigris.json")])
+    expect('as "verdigris"' in published, f"T3 did not publish verdigris: {published.strip()}")
+    shown = run(["t3", "theme", "show", "--base-dir", base])
+    expect('Environment theme: "verdigris".' in shown, f"verdigris is not active: {shown.strip()}")
+    expect("Published themes: verdigris." in shown, f"verdigris is not published: {shown.strip()}")
+    return "`t3 theme set` publishes verdigris and `t3 theme show` reports it active in a scratch profile"
 
 
 def main() -> int:
